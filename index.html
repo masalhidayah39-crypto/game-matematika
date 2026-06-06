@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Rush: Tantangan Penjumlahan!</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #71b7e6, #9b59b6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+        .game-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+        h1 { color: #4a4a4a; margin-bottom: 10px; }
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        .question {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #2c3e50;
+        }
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .btn-option {
+            background-color: #f8f9fa;
+            border: 2px solid #e2e8f0;
+            padding: 15px;
+            font-size: 1.5em;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-option:hover {
+            background-color: #edf2f7;
+            transform: translateY(-2px);
+        }
+        .btn-option:active { transform: translateY(0); }
+        .score { color: #2ecc71; }
+        .timer { color: #e74c3c; }
+        .lives { color: #f1c40f; }
+        .hidden { display: none; }
+        .btn-restart {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1.1em;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container" id="game-box">
+    <h1>Math Rush ⚡</h1>
+    <div class="stats">
+        <div>Skor: <span id="score" class="score">0</span></div>
+        <div>Waktu: <span id="timer" class="timer">10</span>s</div>
+        <div>Nyawa: <span id="lives" class="lives">❤️❤️❤️</span></div>
+    </div>
+    
+    <div id="question-box">
+        <div class="question" id="question">5 + 7</div>
+        <div class="options-grid" id="options"></div>
+    </div>
+
+    <div id="game-over-box" class="hidden">
+        <h2>Game Over! 🎮</h2>
+        <p>Skor Akhir Anda: <strong id="final-score" style="font-size: 1.5em; color: #2ecc71;">0</strong></p>
+        <button class="btn-restart" onclick="startGame()">Main Lagi</button>
+    </div>
+</div>
+
+<script>
+    let score = 0;
+    let lives = 3;
+    let timer;
+    let timeLeft = 10;
+    let correctAnswer = 0;
+    let maxNumber = 10;
+
+    function startGame() {
+        score = 0;
+        lives = 3;
+        maxNumber = 10;
+        document.getElementById('game-over-box').classList.add('hidden');
+        document.getElementById('question-box').classList.remove('hidden');
+        updateStats();
+        nextQuestion();
+    }
+
+    function updateStats() {
+        document.getElementById('score').innerText = score;
+        document.getElementById('lives').innerText = '❤️'.repeat(lives);
+    }
+
+    function startTimer() {
+        clearInterval(timer);
+        timeLeft = Math.max(5, 12 - Math.floor(score / 5));
+        document.getElementById('timer').innerText = timeLeft;
+        
+        timer = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = timeLeft;
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                wrongAnswer(true);
+            }
+        }, 1000);
+    }
+
+    function nextQuestion() {
+        if (lives <= 0) return gameOver();
+        
+        startTimer();
+        
+        if (score > 5) maxNumber = 20;
+        if (score > 12) maxNumber = 50;
+        if (score > 20) maxNumber = 100;
+
+        let num1 = Math.floor(Math.random() * maxNumber) + 1;
+        let num2 = Math.floor(Math.random() * maxNumber) + 1;
+        correctAnswer = num1 + num2;
+
+        document.getElementById('question').innerText = `${num1} + ${num2}`;
+
+        let choices = [correctAnswer];
+        while (choices.length < 4) {
+            let wrong = correctAnswer + (Math.floor(Math.random() * 10) - 5);
+            if (wrong !== correctAnswer && wrong > 0 && !choices.includes(wrong)) {
+                choices.push(wrong);
+            }
+        }
+
+        choices.sort(() => Math.random() - 0.5);
+
+        const optionsContainer = document.getElementById('options');
+        optionsContainer.innerHTML = '';
+        choices.forEach(choice => {
+            const button = document.createElement('button');
+            button.className = 'btn-option';
+            button.innerText = choice;
+            button.onclick = () => checkAnswer(choice, button);
+            optionsContainer.appendChild(button);
+        });
+    }
+
+    function checkAnswer(selected, button) {
+        clearInterval(timer);
+        if (selected === correctAnswer) {
+            score++;
+            button.style.backgroundColor = '#2ecc71';
+            button.style.color = 'white';
+            setTimeout(nextQuestion, 300);
+        } else {
+            button.style.backgroundColor = '#e74c3c';
+            button.style.color = 'white';
+            wrongAnswer(false);
+        }
+    }
+
+    function wrongAnswer(isTimeout) {
+        lives--;
+        updateStats();
+        if (lives > 0) {
+            alert(isTimeout ? "Waktu habis!" : "Jawaban kurang tepat!");
+            nextQuestion();
+        } else {
+            gameOver();
+        }
+    }
+
+    function gameOver() {
+        clearInterval(timer);
+        document.getElementById('question-box').classList.add('hidden');
+        document.getElementById('game-over-box').classList.remove('hidden');
+        document.getElementById('final-score').innerText = score;
+    }
+
+    startGame();
+</script>
+</body>
+</html>
+
